@@ -2,7 +2,7 @@ const nodemailer = require('nodemailer');
 const EmailService = require('./EmailService');
 
 // async..await is not allowed in global scope, must use a wrapper
-module.exports = (
+module.exports = async (
     clientHostname,
     fromEmail,
     toEmail,
@@ -13,10 +13,15 @@ module.exports = (
 ) => {
     const emailService = new EmailService();
 
-    return new Promise((resolve, reject) => {
+    try {
         // create reusable transporter object using the default SMTP transport
-        const results = emailService.sendMailStatus();
-        if (!results.status) resolve(Error(results.message));
+        const results = await emailService.sendMailStatus();
+        if (results === true) {
+            // Email service returned true, credentials are valid
+        } else if (!results || !results.status) {
+            const errorMessage = results?.message || 'Email service not available';
+            throw Error(errorMessage);
+        }
 
         let transporter = nodemailer.createTransport({
             name: clientHostname, // the hostname of the client. in our case is the website
@@ -34,46 +39,41 @@ module.exports = (
             debug: true,
             logger: true
         });
-        try {
-            // send mail with defined transport object
-            let messageObject = {
-                from: fromEmail, //|| process.env.MAIL_NO_REPLY_ALIAS, // sender address
-                to: toEmail, // list of receivers
-                subject: subject, // Subject line
-                text: body // plain text body
+        
+        // send mail with defined transport object
+        let messageObject = {
+            from: fromEmail, //|| process.env.MAIL_NO_REPLY_ALIAS, // sender address
+            to: toEmail, // list of receivers
+            subject: subject, // Subject line
+            text: body // plain text body
+        };
+        if (html) {
+            messageObject = {
+                ...messageObject,
+                html
             };
-            if (html) {
-                messageObject = {
-                    ...messageObject,
-                    html
-                };
-            }
-            if (attachments) {
-                messageObject = {
-                    ...messageObject,
-                    attachments
-                };
-            }
-
-            console.debug(messageObject);
-
-            transporter.sendMail(messageObject).then((info) => {
-                console.debug('Message sent: %s', info.messageId);
-                // Message sent: <b658f8ca-6296-ccf4-8306-87d57a0b4321@example.com>
-
-                // Preview only available when sending through an Ethereal account
-                console.debug(
-                    'Preview URL: %s',
-                    nodemailer.getTestMessageUrl(info)
-                );
-                resolve({ info, url: nodemailer.getTestMessageUrl(info) });
-                return info;
-            });
-
-            // Preview URL: https://ethereal.email/message/WaQKMgKddxQDoou...
-        } catch (error) {
-            console.debug(error);
-            reject(error);
         }
-    });
+        if (attachments) {
+            messageObject = {
+                ...messageObject,
+                attachments
+            };
+        }
+
+        console.debug(messageObject);
+
+        const info = await transporter.sendMail(messageObject);
+        console.debug('Message sent: %s', info.messageId);
+        
+        // Preview only available when sending through an Ethereal account
+        console.debug(
+            'Preview URL: %s',
+            nodemailer.getTestMessageUrl(info)
+        );
+        
+        return { info, url: nodemailer.getTestMessageUrl(info) };
+    } catch (error) {
+        console.debug(error);
+        throw error;
+    }
 };

@@ -8,7 +8,9 @@ module.exports = {
     before: {
         all: [],
         find: [
-            iff(isProvider('external'), async (context) => {
+            // Public endpoint for signup to check if user exists
+            async (context) => {
+                // If querying by email, allow public access (for signup)
                 if (context.params.query && context.params.query.email) {
                     context.params.query = {
                         ...context.params.query,
@@ -21,14 +23,15 @@ module.exports = {
                     };
                     return context;
                 }
+                // Otherwise require authentication
                 if (!context.params.authentication) {
                     throw new Error('Not authenticated');
                 }
                 await authenticate('jwt')(context);
-            })
+            }
         ],
         get: [authenticate('jwt')],
-        create: [hashPassword('password')],
+        create: [hashPassword('password')], // Public for signup
         update: [authenticate('jwt'), hashPassword('password')],
         patch: [
             iff(

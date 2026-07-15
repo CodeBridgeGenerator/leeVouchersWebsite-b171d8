@@ -6,11 +6,13 @@ import client from "../../../services/restClient";
 import { Tag } from 'primereact/tag';
 import moment from "moment";
 import { InputText } from 'primereact/inputtext';
-import ProjectLayout from "../Layouts/ProjectLayout";
 
 import CartItemsPage from "../CartItemsPage/CartItemsPage";
 import UploadFilesToS3 from "../../../services/UploadFilesToS3";
 import { Calendar } from 'primereact/calendar';
+
+import ProjectLayout from "../../Layouts/ProjectLayout";
+import { TabView, TabPanel } from 'primereact/tabview';
 
 const SingleUsersPage = (props) => {
     const navigate = useNavigate();
@@ -73,7 +75,7 @@ const SingleUsersPage = (props) => {
         
     <div className="col-12 mt-2">
         <TabView>
-        
+    
                     <TabPanel header="Cart Items" leftIcon="pi pi-building-columns mr-2">
                         <CartItemsPage/>
                     </TabPanel>
